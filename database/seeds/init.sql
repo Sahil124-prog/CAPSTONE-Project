@@ -8494,3 +8494,17 @@ ALTER TABLE ONLY public.terminology_concepts
 
 \unrestrict f0LUlsHq7BnabH2xSW1fEHVO1DPwtnulewHJiWBBdCifvv0G9ISZIBDO6J813nI
 
+
+
+-- Admin authentication
+
+CREATE TABLE IF NOT EXISTS public.admin_users (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role VARCHAR(20) NOT NULL DEFAULT 'admin',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+

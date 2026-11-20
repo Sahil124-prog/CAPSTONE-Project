@@ -23,7 +23,7 @@ export default function Dashboard() {
       navigate("/login");
     } else {
       setUserRole(role);
-      setUserName(role === "Admin" ? "Sahil" : name);
+      setUserName(role.toLowerCase() === "admin" ? "Sahil" : name);
     }
   }, [navigate]);
 
@@ -33,37 +33,46 @@ export default function Dashboard() {
     navigate("/");
   };
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    if (!searchTerm.trim()) return;
+  
+const handleSearch = async (e) => {
+  e.preventDefault();
+  if (!searchTerm.trim()) return;
 
-    setLoading(true);
-    setSearched(true);
+  setLoading(true);
+  setSearched(true);
+  setResults([]);
 
-    try {
-      const response = await fetch("http://127.0.0.1:8000/api/map", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          term: searchTerm,
-          tradition: tradition,
-        }),
-      });
+  try {
+    const response = await fetch("http://localhost:8000/api/map", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        term: searchTerm.trim(),
+        tradition,
+      }),
+    });
 
-      const data = await response.json();
-      setResults(data.results || []);
-    } catch (error) {
-      console.error("Search failed:", error);
-    } finally {
-      setLoading(false);
+    if (!response.ok) {
+      throw new Error(`ML service returned ${response.status}`);
     }
-  };
+
+    const data = await response.json();
+    setResults(data.results || []);
+
+  } catch (error) {
+    console.error("Search failed:", error);
+    alert("Unable to fetch mapping results. Please check the ML service.");
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   const handleReview = async (result, status) => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/review", {
+      const response = await fetch("http://localhost:8000/api/review", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -105,7 +114,7 @@ export default function Dashboard() {
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
                   Phase 11 Crosswalk Active
                 </div>
-                {userRole === "Admin" && (
+                {userRole?.toLowerCase() === "admin" && (
                   <Link
                     to="/admin"
                     className="inline-flex items-center px-3 py-1 rounded-full bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors shadow-sm"

@@ -1,4 +1,3 @@
-version: '3.8'
 
 services:
   db:
@@ -13,7 +12,7 @@ services:
       - "${POSTGRES_PORT}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./database/seeds/init.sql:/docker-entrypoint-initdb.d/01-init.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
@@ -27,7 +26,6 @@ services:
     ports:
       - "8000:8000"
     environment:
-      # Use internal Docker routing for the host, but grab credentials from your .env
       - DB_HOST=db
       - DB_PORT=5432
       - DB_USER=${POSTGRES_USER}
@@ -50,7 +48,13 @@ services:
       - DB_USER=${POSTGRES_USER}
       - DB_PASSWORD=${POSTGRES_PASSWORD}
       - DB_NAME=${POSTGRES_DB}
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - JWT_SECRET=${JWT_SECRET}
       - PORT=5002
+      - ADMIN_NAME=${ADMIN_NAME}
+      - ADMIN_EMAIL=${ADMIN_EMAIL}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+    command: sh -c "node src/modules/auth/createAdmin.js && node src/server.js"
     depends_on:
       db:
         condition: service_healthy

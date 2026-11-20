@@ -27,9 +27,9 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const role = localStorage.getItem("ayulink_active_role");
-    if (role !== "Admin") {
-      navigate("/dashboard");
-      return;
+    if (role?.toLowerCase() !== "admin") {
+  navigate("/dashboard");
+  return;
     }
 
     const fetchData = async () => {
