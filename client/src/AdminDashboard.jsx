@@ -35,6 +35,7 @@ export default function AdminDashboard() {
     const fetchData = async () => {
       try {
         // Fetch Python ML data AND Node.js Audit Stats concurrently
+        // AFTER:
         const [revRes, prioRes, statsRes] = await Promise.all([
           fetch("http://127.0.0.1:8000/api/reviews").catch(() => null),
           fetch("http://127.0.0.1:8000/api/priority/unreviewed").catch(

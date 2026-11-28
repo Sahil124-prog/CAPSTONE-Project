@@ -1,36 +1,55 @@
+Here is your complete, updated `README.md` with **Phase 12 (Post-Phase 11 Clinical UI, Interoperability & Curation Suite — all 20 enhancement features)**, the updated project directory tree, expanded API reference, and reviewer/environment variables integrated seamlessly:
+
+```markdown
 # AyuLink — NAMASTE ↔ ICD-11 TM2 Terminology Mapping
 
-Capstone project (Lovely Professional University): A system for mapping NAMASTE (Ayurveda, Siddha, Unani) diagnosis codes to WHO ICD-11 Traditional Medicine Module 2, featuring a multi-signal patent scoring algorithm, clinician review active learning loop, and backward-compatible ICD-10 crosswalks.
+Capstone project (Lovely Professional University): A clinical terminology crosswalk platform mapping NAMASTE (Ayurveda, Siddha, Unani) diagnosis codes to WHO ICD-11 Traditional Medicine Module 2, featuring bidirectional vector search, a multi-signal patent scoring algorithm, an authenticated clinician review active learning loop, batch CSV processing, and backward-compatible ICD-10 / HL7 FHIR R4 interoperability.
 
-> ✅ **Status:** Complete. Fully Implemented & Containerized.
+> ✅ **Status:** Complete (Phases 1–12 & All 20 Feature Enhancements Implemented & Containerized).
 
 ## Tech Stack
 
 | Part | Technology |
 |------|------------|
-| Frontend | React (Vite) + Recharts |
+| Frontend | React (Vite) + React Router + Tailwind CSS + Recharts |
 | Backend / API | Node.js + Express v5 |
-| ML Service | Python + FastAPI |
+| ML & Crosswalk Service | Python + FastAPI |
 | Embedding Model | HuggingFace (`paraphrase-multilingual-MiniLM-L12-v2`) |
-| Database | PostgreSQL 17 + pgvector |
-| Interoperability | HL7 FHIR R4 (ConceptMap) + ICD-10 Crosswalks |
-| Deployment | Docker, Docker Compose |
+| Database | PostgreSQL 17 + `pgvector` + `pg_trgm` |
+| Interoperability | HL7 FHIR R4 (`ConceptMap` / `$translate`), Batch CSV, ICD-10 Crosswalks |
+| Deployment | Docker, Docker Compose, GitHub Actions CI |
 
 ## Project Structure
 
+
 ```
+
 CAPSTONE-Project/
-├── client/                       # React frontend: mapping engine & admin analytics
+├── client/                       # React frontend: mapping engine, curation & analytics
 │   ├── public/
 │   │   ├── favicon.svg
 │   │   └── icons.svg
 │   ├── src/
-│   │   ├── pages/
-│   │   │   ├── Dashboard.jsx         # Main user mapping interface (search + results)
-│   │   │   ├── ReviewQueue.jsx       # Priority review queue for clinicians
+│   │   ├── components/
+│   │   │   ├── MappingCard.jsx       # Rich result card, confidence bar & signal hover tooltip
+│   │   │   ├── AutocompleteInput.jsx # Debounced live terminology & code autocomplete
+│   │   │   ├── SkeletonCard.jsx      # Animated loading skeleton placeholders
+│   │   │   ├── TraditionExplorer.jsx # Paginated Ayurveda / Siddha / Unani browser
+│   │   │   ├── HelpModal.jsx         # Quick Tour & clinical onboarding guide modal
+│   │   │   └── Navbar.jsx            # Persistent sticky navbar, mobile drawer & Dark Mode toggle
+│   │   ├── pages/ (or src/)
+│   │   │   ├── Landing.jsx           # Public project landing page
+│   │   │   ├── Login.jsx             # Role-based portal login
+│   │   │   ├── Dashboard.jsx         # Bidirectional search, browse mode, history, CSV export & compare tray
+│   │   │   ├── DetailPage.jsx        # Concept deep-dive, signal breakdown, related terms & FHIR JSON copy
+│   │   │   ├── ComparePage.jsx       # Side-by-side differential comparison of two NAMASTE concepts
+│   │   │   ├── BatchPage.jsx         # Bulk hospital CSV upload, progress bar & mapped CSV download
+│   │   │   ├── LeaderboardPage.jsx   # Top 20 most-searched unmapped terms community leaderboard
+│   │   │   ├── ReviewQueue.jsx       # Passcode-gated Expert Review flashcard queue
+│   │   │   ├── StatsPage.jsx         # Public indexing statistics & terminology reference
 │   │   │   └── AdminDashboard.jsx    # Analytics and coverage stats (Recharts)
-│   │   ├── App.jsx
-│   │   ├── index.css
+│   │   ├── App.jsx                   # React Router configuration & theme initialization
+│   │   ├── index.css                 # Tailwind directives, Dark Mode CSS variables & hover tooltips
 │   │   └── main.jsx
 │   ├── index.html
 │   ├── vite.config.js                # Vite proxy: /api/* → Node backend
@@ -99,29 +118,29 @@ CAPSTONE-Project/
 │   ├── Dockerfile                    # Alpine Node.js production build
 │   └── package.json                  # type: "module" (ES Modules)
 │
-├── ml-service/                   # FastAPI service: embeddings & scoring
+├── ml-service/                   # FastAPI service: embeddings, scoring & crosswalk APIs
 │   ├── app/
 │   │   ├── core/
-│   │   │   └── search.py             # pgvector cosine search + ICD-10 crosswalk JOIN
+│   │   │   └── search.py             # Forward & reverse pgvector search, signal breakdown & ICD-10 JOIN
 │   │   ├── embeddings/
 │   │   │   ├── generate.py           # Batch embed all 8,000 terms → pgvector
 │   │   │   └── fine_tune.py          # Phase 6: Fine-tune on gold set
 │   │   ├── routers/
-│   │   │   ├── mapping.py            # POST /map — main search endpoint
+│   │   │   ├── mapping.py            # /api/map, /reverse, /suggest, /concepts, /compare, /batch, /review, /auth
 │   │   │   └── feedback.py           # POST /feedback — expert correction
 │   │   ├── scoring/
 │   │   │   └── formula.py            # Patent formula: R=f(S,A,M,C), P=U×(1−R)
 │   │   ├── recalibration/
 │   │   │   └── override.py           # Expert override table lookup
 │   │   ├── main.py                   # FastAPI app entry point
-│   │   └── __init__.py
+│   │   └── **init**.py
 │   ├── tests/
 │   ├── requirements.txt
 │   └── Dockerfile                    # Python 3.11 slim + pre-cached model
 │
 ├── database/
 │   ├── migrations/
-│   │   └── 001_init.sql              # vector extension, releases, concepts tables
+│   │   └── 001_init.sql              # vector & pg_trgm extensions, releases, concepts tables
 │   ├── seeds/
 │   │   └── init.sql                  # Pre-computed schema + 8,000 pgvector embeddings
 │   └── 007_crosswalk.sql             # ICD-10 backward compatibility schema
@@ -155,15 +174,19 @@ CAPSTONE-Project/
 ├── .env.example
 ├── .gitignore
 └── docker-compose.yml                # Orchestrates DB + Node + Python + React
+
 ```
 
 ### Module convention (server)
 
 Each module in `server/src/modules/` follows the same pattern:
 
+
 ```
+
 x.router.js → x.controller.js → x.service.js → x.repository.js
- (routes)       (HTTP layer)    (business logic)   (database)
+(routes)       (HTTP layer)    (business logic)   (database)
+
 ```
 
 ---
@@ -324,16 +347,19 @@ x.router.js → x.controller.js → x.service.js → x.repository.js
 **Goal:** Implement the proprietary multi-signal scoring formula from the patent filing to move beyond basic cosine similarity.
 
 **Patent formula:**
+
 ```
+
 R = f(S, A, M, C)
-  S = semantic similarity    (cosine score from pgvector)
-  A = tradition alignment    (Ayurveda↔Ayurveda gets boost; cross-tradition penalised)
-  M = morphological overlap  (trigram / normalised edit distance)
-  C = clinical frequency     (term frequency weight from morbidity data)
+S = semantic similarity    (cosine score from pgvector)
+A = tradition alignment    (Ayurveda↔Ayurveda gets boost; cross-tradition penalised)
+M = morphological overlap  (trigram / normalised edit distance)
+C = clinical frequency     (term frequency weight from morbidity data)
 
 P = U × (1 − R)
-  U = usage frequency        (from query_log count)
-  P = priority score         (high usage + low confidence = review first)
+U = usage frequency        (from query_log count)
+P = priority score         (high usage + low confidence = review first)
+
 ```
 
 - [x] `scoring/formula.py` — `compute_confidence(S, A, M, C)` with configurable `ScoringWeights` dataclass
@@ -415,6 +441,45 @@ P = U × (1 − R)
 
 ---
 
+### Phase 12: Clinical UX, Bidirectional Crosswalk & Hospital Curation Suite (Features 1–20) ✅
+
+**Goal:** Transform AyuLink into a production-grade clinical workspace with bidirectional EHR lookup, explainable confidence breakdowns, bulk CSV interoperability, and community/expert curation tools.
+
+#### Core Clinical Experience (Steps 1–10)
+- [x] **Persistent Navbar & Routing (Feature 14):** Sticky top navigation bar (`Navbar.jsx`) with active route states across Search, Batch CSV, Leaderboard, About, Expert Review, and Admin.
+- [x] **Rich Result Cards (Feature 1):** Replaced raw tables with `MappingCard.jsx` featuring tradition color pills (Ayurveda / Siddha / Unani), visual confidence progress bars (`≥85%` green, `65–84%` amber, `<65%` red), and legacy ICD-10 badges.
+- [x] **Condition Detail Page (Feature 3):** `DetailPage.jsx` (`/detail/:namasteCode`) displaying side-by-side NAMASTE vs. WHO ICD-11 TM2 definitions, multi-signal confidence breakdown, related NAMASTE concepts mapped to the same TM2 code, and a one-click correction trigger.
+- [x] **Statistics & About Page (Feature 8):** `StatsPage.jsx` (`/stats`) showcasing indexed NAMASTE counts (7,352 terms), 648 ICD-11 TM2 entities, Gold Set progress, and clinical methodology overview.
+- [x] **Reverse EHR Lookup (Feature 4):** Bidirectional toggle (`NAMASTE → ICD-11` / `ICD-11 → NAMASTE`) backed by `GET /api/reverse`, resolving ICD-11 TM2 codes or disorder names back to Ayurveda, Siddha, and Unani concepts.
+- [x] **Live Autocomplete Search (Feature 2):** `AutocompleteInput.jsx` + `GET /api/suggest` with 250ms debounce and Sanskrit transliteration normalization (`jwara` ↔ `jvara`).
+- [x] **Animated Loading Skeletons (Feature 12):** `SkeletonCard.jsx` shimmer placeholders during search queries.
+- [x] **Mobile Responsive Layout (Feature 10):** Collapsible mobile navigation drawer, stacked detail columns, and responsive breakpoints in `index.css`.
+- [x] **CSV & HL7 FHIR R4 Export (Feature 9):** Client-side **Download CSV** on `Dashboard.jsx` and one-click **Copy FHIR JSON** (`Parameters` / `ConceptMap/$translate` resource) on `DetailPage.jsx`.
+- [x] **Dark Mode (Feature 15):** Full `[data-theme="dark"]` CSS variable palette persisted in `localStorage` with instant navbar toggle.
+
+#### Advanced Curation, Exploration & Bulk Interoperability (Steps 11–20)
+- [x] **Confidence Signal Breakdown Tooltip (Feature 7):** Pure-CSS hover popup on every `MappingCard` showing Semantic Similarity, Tradition Alignment, Morphological Overlap, Clinical Frequency, and Combined Confidence returned by `POST /api/map`.
+- [x] **Quick Tour Onboarding Modal (Feature 18):** `HelpModal.jsx` triggered from the navbar (`✨ Quick Tour`) explaining NAMASTE, WHO ICD-11 TM2, confidence thresholds, and the correction workflow.
+- [x] **Recent Search History Chips (Feature 5):** Stores the last 10 searches in `localStorage` with one-click re-run chips and **Clear history** action.
+- [x] **"Did You Mean?" Trigram Fallback (Feature 6):** PostgreSQL `pg_trgm` similarity endpoint (`GET /api/suggest/closest`) surfacing clickable spelling corrections (e.g., `Jwaar` → `jvaraH`) on empty or low-confidence searches.
+- [x] **Authenticated Expert Review Portal (Feature 11):** Passcode-gated `/review` portal (`POST /api/auth/login` returning signed tokens) with flashcard review queue (`GET /api/priority/unreviewed`), session progress bar, and **Approve / Reject / Suggest different code** actions (`POST /api/feedback`).
+- [x] **Full Keyboard Navigation (Feature 13):** Global `↓` / `↑` card focus ring navigation, `Enter` to open the focused detail page, and `Esc` to reset results.
+- [x] **Tradition Explorer / Browse Mode (Feature 16):** `TraditionExplorer.jsx` + `GET /api/concepts` allowing students and clinicians to paginate and filter all indexed Ayurveda, Siddha, and Unani concepts alongside their ICD-11 mappings.
+- [x] **Unmapped Terms Public Leaderboard (Feature 19):** `LeaderboardPage.jsx` (`/leaderboard`) + `GET /api/priority/leaderboard` ranking the top 20 most-searched unverified terms with direct **"Help map this term →"** routing into the review queue.
+- [x] **Side-by-Side Term Comparison (Feature 17):** Multi-select **+ Compare** tray on `Dashboard.jsx` + `ComparePage.jsx` (`/compare?a=...&b=...`) backed by `GET /api/compare` for differential comparison of two NAMASTE concepts.
+- [x] **Batch Mapping CSV Upload (Feature 20):** `BatchPage.jsx` (`/batch`) + `POST /api/map/batch` accepting hospital `.csv` uploads, resolving codes/terms against Gold Set and vector search, previewing results, and downloading an enriched ICD-11/ICD-10 CSV attachment.
+
+**Technologies used in this phase:**
+
+| Technology | Purpose |
+|------------|---------|
+| React Router v6 + Tailwind CSS | Multi-page clinical routing, modals, floating trays & dark mode |
+| PostgreSQL `pg_trgm` | Trigram similarity fallback (`similarity()`) for typo recovery |
+| FastAPI `UploadFile` & `Response` | Multipart CSV batch processing & downloadable CSV generation |
+| HMAC-SHA256 Token Auth | Lightweight reviewer session protection for `/review` |
+
+---
+
 ## Getting Started (Teammate Onboarding)
 
 To run this project locally without having to manually regenerate all 8,000 ML vector embeddings, follow these three steps.
@@ -431,13 +496,15 @@ POSTGRES_DB=ayulink
 POSTGRES_PORT=5433
 DATABASE_URL=postgresql://ayulink:your_password_here@127.0.0.1:5433/ayulink
 
-# Server
+# Server & Reviewer Portal
 PORT=5002
+REVIEWER_PASSWORD=ayulink2026
 
-# WHO ICD API — get from https://icdaccessmanagement.who.int/
+# WHO ICD API — get from [https://icdaccessmanagement.who.int/](https://icdaccessmanagement.who.int/)
 # DO NOT commit these values
 WHO_ICD_CLIENT_ID=your_client_id_here
 WHO_ICD_CLIENT_SECRET=your_client_secret_here
+
 ```
 
 > ⚠️ `WHO_ICD_CLIENT_ID` and `WHO_ICD_CLIENT_SECRET` must stay in `.env` only. They are gitignored and must never appear in `.env.example` or committed code.
@@ -452,6 +519,7 @@ If this file is missing, request the database dump from the lead developer (Sahi
 
 ```bash
 docker compose up -d --build
+
 ```
 
 Docker will pull the images, install all dependencies, seed the database with 8,000 vectors, and start all four services.
@@ -459,7 +527,7 @@ Docker will pull the images, install all dependencies, seed the database with 8,
 **Access the services:**
 
 | Service | URL |
-|---------|-----|
+| --- | --- |
 | Frontend UI | `http://localhost:5173` |
 | Node API | `http://localhost:5002` |
 | Python ML Service | `http://localhost:8000` |
@@ -470,25 +538,37 @@ Docker will pull the images, install all dependencies, seed the database with 8,
 ## API Reference
 
 | Method | Path | Service | Description |
-|--------|------|---------|-------------|
-| `POST` | `/api/map` | Node → Python | Search: returns top-5 NAMASTE→TM2 candidates with scores |
-| `POST` | `/api/feedback` | Node → Python | Submit expert approve/reject decision |
-| `GET` | `/api/priority/unreviewed` | Node | Top-50 high-frequency unmapped terms |
-| `GET` | `/api/audit/stats` | Node | Coverage %, gold set size, total queries |
-| `GET` | `/fhir/ConceptMap` | Node | Full FHIR R4 ConceptMap export |
-| `GET` | `/fhir/ConceptMap/$translate` | Node | Single-term FHIR translation lookup |
+| --- | --- | --- | --- |
+| `POST` | `/api/map` | Node / Python | Forward search: returns top-5 NAMASTE → ICD-11 TM2 candidates with signal breakdown & ICD-10 crosswalk |
+| `GET` | `/api/reverse` | Python | Reverse EHR lookup: maps ICD-11 TM2 codes/terms → NAMASTE concepts |
+| `GET` | `/api/suggest` | Python | Debounced autocomplete suggestions with Sanskrit transliteration support |
+| `GET` | `/api/suggest/closest` | Python | PostgreSQL `pg_trgm` trigram fallback for "Did you mean?" suggestions |
+| `GET` | `/api/concepts` | Python | Paginated Tradition Explorer index (`Ayurveda` / `Siddha` / `Unani`) |
+| `GET` | `/api/compare` | Python | Side-by-side concept & mapping resolution for two NAMASTE terms/codes |
+| `POST` | `/api/map/batch` | Python | Multipart CSV upload returning enriched ICD-11 TM2 & ICD-10 CSV attachment |
+| `POST` | `/api/auth/login` | Python | Authenticates clinical reviewers and issues a signed Bearer token |
+| `GET` | `/api/priority/unreviewed` | Node / Python | Top unmapped search terms & flashcard review queue |
+| `GET` | `/api/priority/leaderboard` | Python | Top 20 most-searched unverified terms ranked by query frequency |
+| `POST` | `/api/feedback` | Node / Python | Token-protected expert review submission (`APPROVED` / `REJECTED` / `CORRECTED`) |
+| `POST` | `/api/review` | Python | Inline card approve/reject feedback submission |
+| `GET` | `/api/audit/stats` | Node | Coverage %, gold set size, total indexed terms & total queries |
+| `GET` | `/fhir/ConceptMap` | Node | Full HL7 FHIR R4 ConceptMap export |
+| `GET` | `/fhir/ConceptMap/$translate` | Node | Single-term HL7 FHIR R4 `$translate` lookup |
 
 ---
 
 ## Security Notes
 
-- WHO API credentials live in `.env` only — never in code or `.env.example`
-- Patent formula (`R = f(S, A, M, C)` and `P = U × (1 − R)`) must not be published until IPR Cell confirms patent filing
-- `data/processed/gold_set.json` contains expert-curated data — treat as sensitive; it is gitignored
+* WHO API credentials and `REVIEWER_PASSWORD` live in `.env` only — never in code or `.env.example`
+* Patent formula (`R = f(S, A, M, C)` and `P = U × (1 − R)`) must not be published until IPR Cell confirms patent filing
+* `data/processed/gold_set.json` contains expert-curated data — treat as sensitive; it is gitignored
 
 ---
 
 ## Team
 
+<<<<<<< HEAD
 - **Sahil** — Full Stack & ML Architecture
 - **Akash**-  Full Stack & ML Architecture
+```
+>>>>>>> 28c40d3 (Update client pages, backend routes, and ML search)
