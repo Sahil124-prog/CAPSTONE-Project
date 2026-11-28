@@ -492,4 +492,3 @@ Docker will pull the images, install all dependencies, seed the database with 8,
 
 - **Sahil** — Full Stack & ML Architecture
 - **Akash**-  Full Stack & ML Architecture
-- **Priya**-  Full Stack & ML Architecture
