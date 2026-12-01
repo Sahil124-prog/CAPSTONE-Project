@@ -5,15 +5,12 @@ import hashlib
 import base64
 import json
 import time
-from fastapi import APIRouter, HTTPException, Header
-from pydantic import BaseModel
-from app.core.search import search_similar_icd11, search_reverse_namaste, get_db_connection
-
 import csv
 import io
-from fastapi import UploadFile, File
+from fastapi import APIRouter, HTTPException, Header, UploadFile, File
 from fastapi.responses import Response
-
+from pydantic import BaseModel
+from app.core.search import search_similar_icd11, search_reverse_namaste, get_db_connection
 
 router = APIRouter()
 
@@ -206,22 +203,19 @@ def get_unreviewed_priority(
     limit: int = 25,
     authorization: str = Header(default=""),
 ):
-    """
-    Returns flashcard review queue (when Bearer token provided) and priority unreviewed terms.
-    """
     if authorization.startswith("Bearer "):
         verify_reviewer_token(authorization)
 
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        # 1. Priority unreviewed search logs (for AdminDashboard compatibility)
         cur.execute("""
             SELECT ql.search_term, MAX(ql.tradition) as tradition, COUNT(*) as query_count
             FROM query_log ql
             LEFT JOIN mapping_reviews mr 
-              ON mr.namaste_term ILIKE ql.search_term AND mr.status = 'APPROVED'
+              ON LOWER(mr.namaste_term) = LOWER(ql.search_term) AND mr.status = 'APPROVED'
             WHERE mr.id IS NULL
+              AND TRIM(ql.search_term) NOT IN ('', '-')
             GROUP BY ql.search_term
             ORDER BY query_count DESC
             LIMIT 50;
@@ -231,36 +225,45 @@ def get_unreviewed_priority(
             for row in cur.fetchall()
         ]
 
-        # 2. Flashcard queue of unreviewed NAMASTE concepts paired with top ICD-11 TM2 match
         cur.execute("""
             WITH reviewed AS (
-                SELECT LOWER(namaste_term) AS term_lower
+                SELECT DISTINCT LOWER(TRIM(namaste_term)) AS term_lower
                 FROM mapping_reviews
                 WHERE status IN ('APPROVED', 'REJECTED')
+            ),
+            candidates AS (
+                SELECT
+                    c.id,
+                    c.code AS namaste_code,
+                    c.term AS namaste_term,
+                    INITCAP(REPLACE(r.system, 'NAMASTE_', '')) AS tradition,
+                    c.embedding
+                FROM terminology_concepts c
+                JOIN terminology_releases r ON c.release_id = r.id
+                WHERE r.system != 'ICD11_TM2'
+                  AND c.embedding IS NOT NULL
+                  AND TRIM(c.term) NOT IN ('', '-')
+                  AND LOWER(TRIM(c.term)) NOT IN (SELECT term_lower FROM reviewed)
+                ORDER BY c.id ASC
+                LIMIT %s
             )
             SELECT
-                c.code AS namaste_code,
-                c.term AS namaste_term,
-                INITCAP(REPLACE(r.system, 'NAMASTE_', '')) AS tradition,
+                cand.namaste_code,
+                cand.namaste_term,
+                cand.tradition,
                 tm.code AS suggested_code,
                 tm.term AS suggested_term,
-                ROUND((1 - (c.embedding <=> tm.embedding))::numeric, 4) AS confidence
-            FROM terminology_concepts c
-            JOIN terminology_releases r ON c.release_id = r.id
+                ROUND((1 - (cand.embedding <=> tm.embedding))::numeric, 4) AS confidence
+            FROM candidates cand
             CROSS JOIN LATERAL (
                 SELECT t.code, t.term, t.embedding
                 FROM terminology_concepts t
                 JOIN terminology_releases tr ON t.release_id = tr.id
                 WHERE tr.system = 'ICD11_TM2'
                   AND t.embedding IS NOT NULL
-                ORDER BY t.embedding <=> c.embedding
+                ORDER BY t.embedding <=> cand.embedding
                 LIMIT 1
-            ) tm
-            WHERE r.system != 'ICD11_TM2'
-              AND c.embedding IS NOT NULL
-              AND LOWER(c.term) NOT IN (SELECT term_lower FROM reviewed)
-            ORDER BY c.code ASC
-            LIMIT %s;
+            ) tm;
         """, (limit,))
         queue = [
             {
@@ -283,45 +286,9 @@ def get_unreviewed_priority(
             "total_reviewed": total_reviewed,
             "target_goal": 200,
         }
-    finally:
-        cur.close()
-        conn.close()
-
-
-@router.post("/api/feedback")
-def submit_expert_feedback(
-    req: ExpertFeedbackRequest,
-    authorization: str = Header(default=""),
-):
-    """
-    JWT-protected endpoint for Expert Review Portal flashcard decisions.
-    """
-    reviewer_email = verify_reviewer_token(authorization)
-    conn = get_db_connection()
-    conn.autocommit = True
-    cur = conn.cursor()
-    try:
-        db_status = "APPROVED" if req.status in ("APPROVED", "CORRECTED") else "REJECTED"
-        final_conf = 0.98 if req.status == "CORRECTED" else req.confidence_score
-        cur.execute(
-            """
-            INSERT INTO mapping_reviews
-                (namaste_term, icd11_code, icd11_term, tradition, confidence_score, status)
-            VALUES (%s, %s, %s, %s, %s, %s);
-            """,
-            (
-                req.namaste_term,
-                req.icd11_code.strip().upper(),
-                req.icd11_term or f"Expert override by {reviewer_email}",
-                req.tradition,
-                final_conf,
-                db_status,
-            ),
-        )
-        return {"ok": True, "status": db_status, "reviewer": reviewer_email}
     except Exception as e:
-        logging.error(f"Failed to save expert feedback: {e}")
-        raise HTTPException(status_code=500, detail="Database insertion failed")
+        logging.error(f"get_unreviewed_priority error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
     finally:
         cur.close()
         conn.close()
@@ -330,29 +297,38 @@ def submit_expert_feedback(
 @router.post("/api/review")
 def submit_review(feedback: ReviewFeedback):
     """
-    Receives APPROVED or REJECTED feedback from the Admin/Dashboard UI 
-    and saves it to the mapping_reviews table.
+    Receives APPROVED or REJECTED feedback from the Admin/Dashboard UI (upsert-safe).
     """
     conn = get_db_connection()
     conn.autocommit = True
     cur = conn.cursor()
     try:
-        cur.execute("""
+        cur.execute(
+            """
             INSERT INTO mapping_reviews 
-            (namaste_term, icd11_code, icd11_term, tradition, confidence_score, status)
+                (namaste_term, icd11_code, icd11_term, tradition, confidence_score, status)
             VALUES (%s, %s, %s, %s, %s, %s)
-        """, (
-            feedback.namaste_term,
-            feedback.icd11_code,
-            feedback.icd11_term,
-            feedback.tradition,
-            feedback.confidence_score,
-            feedback.status
-        ))
+            ON CONFLICT ON CONSTRAINT unique_mapping_pair
+            DO UPDATE SET
+                icd11_term = EXCLUDED.icd11_term,
+                tradition = EXCLUDED.tradition,
+                confidence_score = EXCLUDED.confidence_score,
+                status = EXCLUDED.status,
+                reviewed_at = NOW();
+            """,
+            (
+                feedback.namaste_term.strip(),
+                feedback.icd11_code.strip().upper(),
+                feedback.icd11_term,
+                feedback.tradition,
+                feedback.confidence_score,
+                feedback.status,
+            ),
+        )
         return {"message": f"Successfully recorded {feedback.status} for {feedback.namaste_term}"}
     except Exception as e:
         logging.error(f"Failed to save review: {e}")
-        raise HTTPException(status_code=500, detail="Database insertion failed")
+        raise HTTPException(status_code=500, detail=str(e))
     finally:
         cur.close()
         conn.close()
@@ -518,6 +494,8 @@ def suggest_closest_term(q: str = "", tradition: str = "Ayurveda", mode: str = "
     finally:
         cur.close()
         conn.close()
+
+
 @router.get("/api/concepts")
 def browse_concepts(
     tradition: str = "Ayurveda",
@@ -545,6 +523,7 @@ def browse_concepts(
             JOIN terminology_releases r ON c.release_id = r.id
             WHERE r.system != 'ICD11_TM2'
               AND r.system ILIKE %s
+              AND TRIM(c.term) NOT IN ('', '-')
               AND (%s = '%%' OR c.normalized_term ILIKE %s OR c.code ILIKE %s);
             """,
             (trad_pattern, search_pattern, search_pattern, search_pattern),
@@ -585,6 +564,7 @@ def browse_concepts(
             ) tm ON mr.icd11_code IS NULL
             WHERE r.system != 'ICD11_TM2'
               AND r.system ILIKE %s
+              AND TRIM(c.term) NOT IN ('', '-')
               AND (%s = '%%' OR c.normalized_term ILIKE %s OR c.code ILIKE %s)
             ORDER BY c.code ASC
             LIMIT %s OFFSET %s;
@@ -626,6 +606,7 @@ def browse_concepts(
         cur.close()
         conn.close()
 
+
 @router.get("/api/priority/leaderboard")
 def get_unmapped_leaderboard(limit: int = 20):
     """
@@ -647,7 +628,7 @@ def get_unmapped_leaderboard(limit: int = 20):
               ON LOWER(mr.namaste_term) = LOWER(ql.search_term)
              AND mr.status = 'APPROVED'
             WHERE mr.id IS NULL
-              AND TRIM(ql.search_term) != ''
+              AND TRIM(ql.search_term) NOT IN ('', '-')
             GROUP BY LOWER(ql.search_term)
             ORDER BY times_searched DESC, term ASC
             LIMIT %s;
@@ -670,6 +651,8 @@ def get_unmapped_leaderboard(limit: int = 20):
     finally:
         cur.close()
         conn.close()
+
+
 def _resolve_compare_item(cur, identifier: str):
     clean = identifier.strip()
     if not clean:
@@ -792,6 +775,8 @@ def compare_terms(a: str = "", b: str = ""):
     finally:
         cur.close()
         conn.close()
+
+
 @router.post("/api/map/batch")
 async def batch_map_csv(file: UploadFile = File(...)):
     """
@@ -965,5 +950,3 @@ async def batch_map_csv(file: UploadFile = File(...)):
     finally:
         cur.close()
         conn.close()
-
-        

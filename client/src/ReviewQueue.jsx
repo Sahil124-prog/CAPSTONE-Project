@@ -33,9 +33,13 @@ export default function ReviewQueue() {
     async (activeToken) => {
       if (!activeToken) return;
       setLoadingQueue(true);
+      // Reset index immediately so stale index doesn't trigger "Batch Complete"
+      // before the new items even arrive
+      setCurrentIndex(0);
+      setQueue([]);
       try {
         const res = await fetch(
-          "http://localhost:8000/api/priority/unreviewed?limit=25",
+          "/api/priority/unreviewed?limit=25",  // ← go through Node proxy, not direct to :8000
           {
             headers: { Authorization: `Bearer ${activeToken}` },
           }
@@ -49,7 +53,8 @@ export default function ReviewQueue() {
 
         if (res.ok) {
           const data = await res.json();
-          let items = data.queue || [];
+          // ✅ FIX: backend returns { unreviewed: [...] }, not { queue: [...] }
+          let items = data.unreviewed || [];
 
           // If navigated from DetailPage "Suggest a Correction", prepend that item
           if (prefill?.prefillTerm) {
@@ -98,7 +103,7 @@ export default function ReviewQueue() {
     setAuthError("");
     setAuthLoading(true);
     try {
-      const res = await fetch("http://localhost:8000/api/auth/login", {
+      const res = await fetch("/api/auth/login", {  // ← proxy, not direct :8000
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: reviewerEmail, password }),
@@ -139,7 +144,7 @@ export default function ReviewQueue() {
 
     setSubmitting(true);
     try {
-      const res = await fetch("http://localhost:8000/api/feedback", {
+      const res = await fetch("/api/feedback", {  // ← proxy, not direct :8000
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -155,7 +160,8 @@ export default function ReviewQueue() {
               : current.icd11_code,
           icd11_term:
             decisionStatus === "CORRECTED"
-              ? overrideTerm.trim() || `Expert override (${overrideCode.trim().toUpperCase()})`
+              ? overrideTerm.trim() ||
+              `Expert override (${overrideCode.trim().toUpperCase()})`
               : current.icd11_term,
           confidence_score: current.confidence,
           status: decisionStatus,
@@ -176,7 +182,7 @@ export default function ReviewQueue() {
     }
   };
 
-  // 1. Protected Login Gate if not authenticated as Expert Reviewer
+  // 1. Protected Login Gate
   if (!token) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">

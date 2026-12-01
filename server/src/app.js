@@ -6,6 +6,10 @@ import pool from "./config/db.js";
 import auditRouter from "./modules/audit/audit.router.js";
 import authRouter from "./modules/auth/auth.router.js";
 import conceptsRouter from "./modules/mapping/concepts.router.js";
+import priorityRouter from "./modules/priority/priority.router.js";
+import reviewRouter from "./modules/review/review.router.js";
+import feedbackRouter from "./modules/feedback/feedback.router.js";
+import mappingRouter from "./modules/mapping/mapping.router.js";
 
 const app = express();
 
@@ -16,6 +20,10 @@ app.use(express.json());
 app.use("/api/audit", auditRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/concepts", conceptsRouter);
+app.use("/api/priority", priorityRouter);
+app.use("/api/review", reviewRouter);
+app.use("/api/feedback", feedbackRouter);
+app.use("/api/map", mappingRouter);
 
 // --- Health Checks ---
 app.get("/api/health/db", async (req, res) => {
