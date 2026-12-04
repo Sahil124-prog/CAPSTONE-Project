@@ -10,6 +10,9 @@ export default function BatchPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const fileInputRef = useRef(null);
 
+  const serifStyle = { fontFamily: '"Playfair Display", Georgia, serif' };
+  const sansStyle = { fontFamily: '"Inter", system-ui, -apple-system, sans-serif' };
+
   const parseCsvPreview = (csvText) => {
     const lines = csvText.trim().split(/\r?\n/);
     if (lines.length < 2) return [];
@@ -139,18 +142,18 @@ export default function BatchPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 p-4 md:p-8">
+    <div className="min-h-screen bg-[#F2EDDF] text-[#1E3A2A] p-4 md:p-8" style={sansStyle}>
       <div className="max-w-5xl mx-auto space-y-6 mt-4">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full mb-2">
-              Hospital & EHR Bulk Interoperability
+            <span className="inline-block text-[11px] font-semibold uppercase tracking-[1.5px] text-[#1E3A2A] bg-[#E8E0CC] border border-[#C8B97A] px-3 py-0.5 rounded-[20px] mb-2">
+              Hospital &amp; EHR Bulk Interoperability
             </span>
-            <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-[#1E3A2A]" style={serifStyle}>
               Batch Mapping CSV Upload
             </h1>
-            <p className="text-sm text-slate-500 font-medium mt-1">
+            <p className="text-[15px] text-[#3D3D3D] mt-1">
               Upload a CSV of NAMASTE codes or clinical terms to bulk-generate WHO ICD-11 TM2 and ICD-10 crosswalks.
             </p>
           </div>
@@ -158,14 +161,14 @@ export default function BatchPage() {
           <button
             type="button"
             onClick={handleDownloadSample}
-            className="self-start md:self-auto text-xs font-bold text-slate-700 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 px-4 py-2.5 rounded-xl shadow-sm transition-colors"
+            className="self-start md:self-auto text-xs font-semibold text-[#1E3A2A] bg-[#FFFFFF] border border-[#C8B97A] hover:bg-[#EEE8D8] px-4 py-2.5 rounded-[4px] transition-colors cursor-pointer"
           >
             ⬇ Download Sample Input CSV
           </button>
         </div>
 
         {/* Upload Dropzone Card */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
+        <div className="bg-[#F7F3E8] border border-[#C8B97A] rounded-[8px] p-6 md:p-8 space-y-6">
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -179,10 +182,10 @@ export default function BatchPage() {
               handleFileChoose(file);
             }}
             onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all ${
+            className={`border-2 border-dashed rounded-[8px] p-10 text-center cursor-pointer transition-all ${
               isDragging
-                ? "border-indigo-500 bg-indigo-50/40"
-                : "border-slate-300 hover:border-indigo-400 hover:bg-slate-50/60"
+                ? "border-[#2D5A3D] bg-[#E8E0CC]/50"
+                : "border-[#C8B97A] bg-[#FFFFFF] hover:bg-[#EEE8D8]/40"
             }`}
           >
             <input
@@ -193,25 +196,25 @@ export default function BatchPage() {
               onChange={(e) => handleFileChoose(e.target.files?.[0])}
             />
 
-            <div className="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3 text-xl font-bold">
+            <div className="w-12 h-12 rounded-full bg-[#E8E0CC] border border-[#C8B97A] text-[#1E3A2A] flex items-center justify-center mx-auto mb-3 text-xl font-bold">
               📄
             </div>
 
             {selectedFile ? (
               <div className="space-y-1">
-                <p className="text-base font-extrabold text-slate-900">
+                <p className="text-base font-bold text-[#1E3A2A]" style={serifStyle}>
                   {selectedFile.name}
                 </p>
-                <p className="text-xs text-slate-500 font-medium">
+                <p className="text-xs text-[#6B6B6B] font-medium">
                   {(selectedFile.size / 1024).toFixed(1)} KB • Click to choose a different file
                 </p>
               </div>
             ) : (
               <div className="space-y-1">
-                <p className="text-base font-extrabold text-slate-800">
+                <p className="text-base font-bold text-[#1E3A2A]" style={serifStyle}>
                   Drop your NAMASTE CSV file here, or click to browse
                 </p>
-                <p className="text-xs text-slate-500 font-medium">
+                <p className="text-xs text-[#6B6B6B] font-medium">
                   Supports up to 250 rows per batch (.csv)
                 </p>
               </div>
@@ -221,19 +224,17 @@ export default function BatchPage() {
           {/* Progress Bar */}
           {(processing || progress > 0) && (
             <div className="space-y-2">
-              <div className="flex justify-between text-xs font-bold">
-                <span className="text-slate-600">
+              <div className="flex justify-between text-xs font-semibold">
+                <span className="text-[#3D3D3D]">
                   {processing
                     ? "Running semantic vector & Gold Set batch mapping..."
                     : "Batch mapping complete ✓"}
                 </span>
-                <span className="text-indigo-700">{progress}%</span>
+                <span className="text-[#2D5A3D]">{progress}%</span>
               </div>
-              <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="w-full h-2.5 bg-[#D4CBAA] rounded-full overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    progress === 100 ? "bg-emerald-500" : "bg-indigo-600"
-                  }`}
+                  className="h-full rounded-full transition-all duration-300 bg-[#2D5A3D]"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -241,7 +242,7 @@ export default function BatchPage() {
           )}
 
           {errorMsg && (
-            <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold px-4 py-3 rounded-xl">
+            <div className="bg-[#FFFFFF] border border-[#C0392B] text-[#C0392B] text-xs font-semibold px-4 py-3 rounded-[4px]">
               {errorMsg}
             </div>
           )}
@@ -252,7 +253,7 @@ export default function BatchPage() {
               type="button"
               disabled={!selectedFile || processing}
               onClick={handleUploadAndMap}
-              className="bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-sm font-bold px-6 py-3 rounded-xl transition-colors shadow-sm"
+              className="bg-[#1E3A2A] hover:bg-[#2A5040] disabled:opacity-40 text-[#F2EDDF] text-sm font-medium px-6 py-3 rounded-[4px] transition-colors cursor-pointer"
             >
               {processing ? "Processing Batch..." : "Run Batch Mapping →"}
             </button>
@@ -261,7 +262,7 @@ export default function BatchPage() {
               <button
                 type="button"
                 onClick={handleDownloadResult}
-                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold px-6 py-3 rounded-xl transition-colors shadow-sm"
+                className="inline-flex items-center gap-2 bg-[#2D5A3D] hover:bg-[#1E3A2A] text-[#F2EDDF] text-sm font-semibold px-6 py-3 rounded-[4px] transition-colors cursor-pointer"
               >
                 ⬇ Download Mapped CSV ({previewRows.length} rows)
               </button>
@@ -271,15 +272,15 @@ export default function BatchPage() {
 
         {/* Live Preview Table when Batch Completes */}
         {previewRows.length > 0 && (
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-base font-extrabold text-slate-900">
+          <div className="bg-[#F7F3E8] border border-[#C8B97A] rounded-[8px] overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#2D5A3D] text-[#F2EDDF] flex items-center justify-between">
+              <h2 className="text-base font-semibold">
                 Mapped Output Preview ({previewRows.length} rows)
               </h2>
               <button
                 type="button"
                 onClick={handleDownloadResult}
-                className="text-xs font-bold text-emerald-700 hover:underline"
+                className="text-xs font-medium text-[#F2EDDF] hover:underline cursor-pointer"
               >
                 Download CSV File ↓
               </button>
@@ -287,7 +288,7 @@ export default function BatchPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr className="bg-[#EEE8D8] border-b border-[#C8B97A] text-[11px] font-semibold uppercase tracking-[1.2px] text-[#1E3A2A]">
                     <th className="py-3 px-4">Code</th>
                     <th className="py-3 px-4">NAMASTE Term</th>
                     <th className="py-3 px-4">Tradition</th>
@@ -297,33 +298,33 @@ export default function BatchPage() {
                     <th className="py-3 px-4">Source</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#D9D0B8]">
                   {previewRows.map((r, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-4 font-mono text-xs font-bold text-slate-600">
+                    <tr key={idx} className="bg-[#F7F3E8] hover:bg-[#EEE8D8]/70">
+                      <td className="py-3 px-4 font-mono text-xs font-bold text-[#3D3D3D]">
                         {r["Input Code"]}
                       </td>
-                      <td className="py-3 px-4 font-bold text-slate-900">
+                      <td className="py-3 px-4 font-bold text-[#1E3A2A]">
                         {r["NAMASTE Term"]}
                       </td>
-                      <td className="py-3 px-4 text-slate-600">
+                      <td className="py-3 px-4 text-[#3D3D3D]">
                         {r["Tradition"]}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="font-mono text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded mr-2">
+                        <span className="font-mono text-xs font-semibold text-[#F2EDDF] bg-[#2D5A3D] px-2 py-0.5 rounded-[4px] mr-2">
                           {r["ICD-11 TM2 Code"]}
                         </span>
-                        <span className="text-slate-800 font-medium">
+                        <span className="text-[#2C2C2C] font-medium">
                           {r["TM2 Description"]}
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-mono text-xs text-slate-600">
+                      <td className="py-3 px-4 font-mono text-xs text-[#3D3D3D]">
                         {r["ICD-10 Crosswalk"]}
                       </td>
-                      <td className="py-3 px-4 font-mono text-xs font-bold text-emerald-700">
+                      <td className="py-3 px-4 font-mono text-xs font-bold text-[#2D5A3D]">
                         {r["Confidence (%)"]}
                       </td>
-                      <td className="py-3 px-4 text-xs font-semibold text-slate-500">
+                      <td className="py-3 px-4 text-xs font-medium text-[#5A7A62]">
                         {r["Match Source"]}
                       </td>
                     </tr>
@@ -335,25 +336,25 @@ export default function BatchPage() {
         )}
 
         {/* Expected CSV Format Reference Table */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
-          <h3 className="text-sm font-extrabold text-slate-900">
+        <div className="bg-[#F7F3E8] border border-[#C8B97A] rounded-[8px] p-6 space-y-3">
+          <h3 className="text-base font-bold text-[#1E3A2A]" style={serifStyle}>
             Expected Input CSV Format
           </h3>
-          <p className="text-xs text-slate-500">
-            Include either <code className="font-mono font-bold">namaste_code</code>,{" "}
-            <code className="font-mono font-bold">namaste_term</code>, or both (an optional{" "}
-            <code className="font-mono font-bold">tradition</code> column defaults to Ayurveda):
+          <p className="text-xs text-[#3D3D3D]">
+            Include either <code className="font-mono font-bold bg-[#E8E0CC] px-1 rounded">namaste_code</code>,{" "}
+            <code className="font-mono font-bold bg-[#E8E0CC] px-1 rounded">namaste_term</code>, or both (an optional{" "}
+            <code className="font-mono font-bold bg-[#E8E0CC] px-1 rounded">tradition</code> column defaults to Ayurveda):
           </p>
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+          <div className="overflow-x-auto border border-[#C8B97A] rounded-[6px] bg-[#FFFFFF]">
             <table className="w-full text-left border-collapse text-xs font-mono">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr className="bg-[#EEE8D8] border-b border-[#C8B97A] text-[#1E3A2A]">
                   <th className="py-2.5 px-4">namaste_code</th>
                   <th className="py-2.5 px-4">namaste_term</th>
                   <th className="py-2.5 px-4">tradition</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
+              <tbody className="divide-y divide-[#D9D0B8] text-[#3D3D3D]">
                 <tr>
                   <td className="py-2 px-4">EC-3.27</td>
                   <td className="py-2 px-4">jwara</td>

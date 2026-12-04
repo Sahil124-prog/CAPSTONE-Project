@@ -114,7 +114,7 @@ export function AutocompleteInput({
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         autoComplete="off"
-        className="w-full bg-transparent border-none px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 text-lg font-medium"
+        className="w-full bg-transparent border-none px-3 py-2 text-[#1E3A2A] placeholder:text-[#9A9080] focus:outline-none focus:ring-0 text-[14px] font-medium"
       />
 
       {value && (
@@ -126,7 +126,7 @@ export function AutocompleteInput({
             onClearText();
           }}
           title="Clear input text"
-          className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+          className="text-[#6B6B6B] hover:text-[#1E3A2A] p-1.5 rounded-[4px] hover:bg-[#EEE8D8] transition-colors cursor-pointer"
         >
           ✕
         </button>
@@ -134,24 +134,24 @@ export function AutocompleteInput({
 
       {/* Autocomplete Dropdown */}
       {isOpen && suggestions.length > 0 && (
-        <ul className="absolute left-0 right-0 top-full mt-2 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden z-50 divide-y divide-slate-100">
+        <ul className="absolute left-0 right-0 top-full mt-2 bg-[#F7F3E8] border border-[#C8B97A] rounded-[6px] overflow-hidden z-50 divide-y divide-[#D9D0B8]">
           {suggestions.map((item, idx) => (
             <li
               key={`${item.code}_${idx}`}
               onMouseDown={() => handleChoose(item)}
               className={`px-4 py-2.5 cursor-pointer flex items-center justify-between gap-3 transition-colors ${
-                idx === activeIndex ? "bg-indigo-50" : "hover:bg-slate-50"
+                idx === activeIndex ? "bg-[#E8E0CC]" : "hover:bg-[#EEE8D8]"
               }`}
             >
               <div className="flex flex-col">
-                <span className="text-sm font-bold text-slate-800">
+                <span className="text-sm font-bold text-[#1E3A2A]">
                   {item.term}
                 </span>
-                <span className="text-[11px] font-medium text-slate-400">
+                <span className="text-[11px] font-medium text-[#5A7A62]">
                   {item.tradition}
                 </span>
               </div>
-              <span className="font-mono text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
+              <span className="font-mono text-xs font-semibold text-[#F2EDDF] bg-[#2D5A3D] px-2 py-0.5 rounded-[4px]">
                 {item.code}
               </span>
             </li>

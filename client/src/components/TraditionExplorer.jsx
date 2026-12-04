@@ -76,17 +76,17 @@ export function TraditionExplorer() {
   return (
     <div className="space-y-4">
       {/* Tradition Selector + Quick Filter Bar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+      <div className="bg-[#F7F3E8] border border-[#C8B97A] rounded-[8px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="inline-flex bg-[#EEE8D8] p-1 rounded-[6px] border border-[#C8B97A]">
           {["Ayurveda", "Siddha", "Unani"].map((trad) => (
             <button
               key={trad}
               type="button"
               onClick={() => handleTraditionChange(trad)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+              className={`px-4 py-2 rounded-[4px] text-xs font-semibold transition-all cursor-pointer ${
                 selectedTradition === trad
-                  ? "bg-white text-emerald-700 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-[#2D5A3D] text-[#F2EDDF]"
+                  : "text-[#1E3A2A] hover:bg-[#E8E0CC]"
               }`}
             >
               {trad}
@@ -100,21 +100,21 @@ export function TraditionExplorer() {
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
             placeholder={`Filter ${selectedTradition} terms or codes...`}
-            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:border-emerald-500"
+            className="w-full px-3.5 py-2 rounded-[6px] border border-[#C8B97A] bg-[#FFFFFF] text-sm font-medium text-[#1E3A2A] placeholder:text-[#9A9080] focus:outline-none focus:border-[#1E3A2A]"
           />
         </div>
 
-        <div className="text-xs font-bold text-slate-500">
+        <div className="text-xs font-semibold text-[#5A7A62]">
           {data.total.toLocaleString()} indexed concepts
         </div>
       </div>
 
       {/* Paginated Explorer Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-[#F7F3E8] border border-[#C8B97A] rounded-[8px] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <tr className="bg-[#2D5A3D] border-b border-[#C8B97A] text-[11px] font-semibold uppercase tracking-[1.2px] text-[#F2EDDF]">
                 <th className="py-3 px-4">Code</th>
                 <th className="py-3 px-4">NAMASTE Term</th>
                 <th className="py-3 px-4">ICD-11 TM2 Match</th>
@@ -122,12 +122,12 @@ export function TraditionExplorer() {
                 <th className="py-3 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
+            <tbody className="divide-y divide-[#D9D0B8] text-sm">
               {loading ? (
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-12 text-center text-slate-400 font-semibold"
+                    className="py-12 text-center text-[#5A7A62] font-semibold"
                   >
                     Loading {selectedTradition} terminology index...
                   </td>
@@ -136,7 +136,7 @@ export function TraditionExplorer() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-12 text-center text-slate-400 font-semibold"
+                    className="py-12 text-center text-[#5A7A62] font-semibold"
                   >
                     No concepts matched your filter.
                   </td>
@@ -146,42 +146,42 @@ export function TraditionExplorer() {
                   const pct = (item.confidence * 100).toFixed(1);
                   const badgeStyle =
                     item.confidence >= 0.85
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      ? "bg-[#2D5A3D] text-[#F2EDDF] border-[#2D5A3D]"
                       : item.confidence >= 0.65
-                      ? "bg-amber-50 text-amber-700 border-amber-200"
-                      : "bg-slate-100 text-slate-600 border-slate-200";
+                      ? "bg-[#E8E0CC] text-[#1E3A2A] border-[#C8B97A]"
+                      : "bg-[#EEE8D8] text-[#3D3D3D] border-[#C8B97A]";
 
                   return (
                     <tr
                       key={`${item.namaste_code}_${item.namaste_term}`}
                       onClick={() => openDetail(item)}
-                      className="hover:bg-slate-50 cursor-pointer transition-colors"
+                      className="hover:bg-[#EEE8D8]/70 cursor-pointer transition-colors"
                     >
-                      <td className="py-3 px-4 font-mono text-xs font-bold text-slate-600 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono text-xs font-bold text-[#3D3D3D] whitespace-nowrap">
                         {item.namaste_code}
                       </td>
-                      <td className="py-3 px-4 font-bold text-slate-900">
+                      <td className="py-3 px-4 font-bold text-[#1E3A2A]">
                         {item.namaste_term}
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
+                          <span className="font-mono text-xs font-semibold text-[#F2EDDF] bg-[#2D5A3D] px-2 py-0.5 rounded-[4px]">
                             {item.code}
                           </span>
-                          <span className="text-slate-700 font-medium">
+                          <span className="text-[#2C2C2C] font-medium">
                             {item.term}
                           </span>
                         </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span
-                          className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${badgeStyle}`}
+                          className={`text-xs font-semibold px-2.5 py-0.5 rounded-[20px] border ${badgeStyle}`}
                         >
                           {pct}% {item.verified ? "✓ Gold" : ""}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <span className="text-xs font-bold text-indigo-600 hover:underline">
+                        <span className="text-xs font-semibold text-[#2D5A3D] hover:underline">
                           Details →
                         </span>
                       </td>
@@ -194,8 +194,8 @@ export function TraditionExplorer() {
         </div>
 
         {/* Pagination Footer */}
-        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs font-bold">
-          <span className="text-slate-500">
+        <div className="px-4 py-3 bg-[#EEE8D8] border-t border-[#C8B97A] flex items-center justify-between text-xs font-semibold">
+          <span className="text-[#3D3D3D]">
             Page {data.page} of {data.total_pages}
           </span>
 
@@ -204,7 +204,7 @@ export function TraditionExplorer() {
               type="button"
               disabled={page <= 1 || loading}
               onClick={() => setPage((p) => Math.max(p - 1, 1))}
-              className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 disabled:opacity-40 hover:bg-slate-100"
+              className="px-3 py-1.5 rounded-[4px] bg-[#FFFFFF] border border-[#C8B97A] text-[#1E3A2A] disabled:opacity-40 hover:bg-[#E8E0CC] cursor-pointer"
             >
               ← Previous
             </button>
@@ -212,7 +212,7 @@ export function TraditionExplorer() {
               type="button"
               disabled={page >= data.total_pages || loading}
               onClick={() => setPage((p) => Math.min(p + 1, data.total_pages))}
-              className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 disabled:opacity-40 hover:bg-slate-100"
+              className="px-3 py-1.5 rounded-[4px] bg-[#FFFFFF] border border-[#C8B97A] text-[#1E3A2A] disabled:opacity-40 hover:bg-[#E8E0CC] cursor-pointer"
             >
               Next →
             </button>

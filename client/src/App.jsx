@@ -15,7 +15,10 @@ import BatchPage from "./BatchPage";
 
 function AppLayout() {
   const location = useLocation();
-  const hideNavbar = ["/", "/login"].includes(location.pathname);
+  const hideNavbar =
+    ["/", "/login", "/dashboard", "/stats", "/admin", "/review"].includes(
+      location.pathname
+    ) || location.pathname.startsWith("/detail");
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("theme") || "light";
